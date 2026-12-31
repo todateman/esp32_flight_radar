@@ -19,7 +19,7 @@ substitutions:
   plane_px: "28"
 
   # 韌體版本,顯示在 SYS 頁最後一行。發版時改這裡(tools/build_release.sh 會核對跟 VERSION 一致)
-  fw_version: "v1.6.24"
+  fw_version: "v1.6.25"
 
 esphome:
   name: flight-radar
@@ -2978,6 +2978,8 @@ font:
     # 日文=假名 + JIS 第一水準扣重複
     # (tools/make_cjk_glyphs.py 產生)
     extras:
+      - file: "gfonts://Roboto Condensed"
+        glyphs: "₀₁₂₃₄₅₆₇₈₉"    # CO₂、PM₂.₅:預設字集沒有下標數字
       - file: "gfonts://Noto Sans TC"
         glyphs:
           - !include ../cjk_glyphs.yaml
