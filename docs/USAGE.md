@@ -38,6 +38,8 @@ alarms; see [its guide](https://github.com/delphicchen/esp32_flight_radar/blob/v
 - When an alarm fires, a **SNOOZE 9m / DISMISS** panel appears on screen and the sound keeps
   coming back until you press DISMISS: DEFAULT re-plays every 15 s, MUSIC when the speaker stops,
   VOICE every 60 s.
+- A snooze survives a restart or a power cut. If its time passed while the power was off, the alarm rings as soon as
+  the clock is set; after more than 30 minutes it is dropped.
 - MUSIC without a track, or VOICE without a TTS engine, rings with DEFAULT instead; the list shows
   that alarm's sound in amber.
 
@@ -69,10 +71,22 @@ Which boards have it:
 | Board | Onboard speaker |
 |---|---|
 | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B | **Yes** — ES8311 codec + amplifier, MX1.25 speaker header |
+| BIGTREETECH Panda Touch | No, but a USB sound card works: see **USB SPEAKER** below |
 | Waveshare ESP32-S3-Touch-LCD-5 / -7 | No audio hardware at all |
 | Generic `esp32-s3-5inch-rgb-001` | Only the "audio" variant of the board has the codec fitted (base variant leaves those pins on the FPC header) |
 
 Plug a small 4–8 Ω speaker into the header; USB power is enough for a beep.
+
+### USB SPEAKER (Panda Touch)
+
+The Panda Touch has no audio hardware, but its USB-A port takes a **USB sound card**. Plug the card in, connect
+headphones or a speaker with its own power, and pick **USB SPEAKER** under **SPKR**. Like LOCAL SPEAKER it works
+without Home Assistant and plays the built-in tone only. **TEST** under **SOUND** plays it once.
+
+- The card must offer 16-bit audio at up to 48 kHz; simple USB sound cards do. You can plug it in at any time.
+- If no card is found, the alarm's page says `NO USB SOUND CARD FOUND`. An alarm that rings without the card shows
+  its panel on the screen but makes **no sound**.
+- The USB-A port is used for the sound card only.
 
 > Playing an **mp3 from the microSD card** is *not* supported: ESPHome can play audio from an HTTP URL or from files baked into the firmware, but it has no SD-card media source. Ask if you want an alarm mp3 embedded in flash instead.
 
@@ -231,10 +245,27 @@ indicator. Off by default; saved like the other ATC CONF toggles.
 - Only the aircraft you tap shows a label; it fades and jumps like the others, while its details in
   the right panel still update every second. Tap the dot where you see it.
 - Colours follow FL COLOR, and the selected aircraft is white.
-- PPI applies to the normal view only, so **turning PPI on also leaves ATC mode** if it was on.
-  If you turn ATC back on, it looks the same as before, and PPI returns when you leave ATC again.
+- PPI, ATC and FLT LABEL don't mix, so the buttons switch each other off: **turning PPI on leaves ATC
+  mode and turns FLT LABEL off**; pressing ATC, or turning FLT LABEL on, leaves PPI. If PPI turned
+  your labels off, they come back when you leave PPI.
   With **RADAR SWEEP** off, the dots stay at full brightness and move every second, without the trail.
 - It also redraws less: the aircraft no longer all move together once a second.
+
+## Aircraft icons by type
+
+In the normal view every aircraft is drawn with the outline of its own type, and bigger aircraft get a bigger
+icon: a Cessna, a helicopter, a turboprop, an A320 and an A380 are easy to tell apart. Sizes follow the wingspan
+but are evened out; at true scale a Cessna would be a dot.
+
+![Simulated screen: with Aircraft Type Icons turned on, every plane icon changes from the same outline to the outline and size of its own type; turned off, the plain icons return](type_icons.webp)
+
+- The type comes from the aircraft source. **adsb.lol** and **adsb.fi** send it for almost every aircraft.
+- **OpenSky does not.** There the board asks adsb.fi for the types of all aircraft in the area, in one request, at
+  most once every 5 minutes and only when an aircraft is still unknown. The location and range you set are sent to
+  adsb.fi for this. Aircraft adsb.fi doesn't know keep the plain icon. The flight strips show these types too.
+- If only the size class is known, a general outline of that class is used.
+- To give every aircraft the same icon again, turn off **Aircraft Type Icons** on the board's web page or in
+  Home Assistant. With OpenSky this also stops the requests to adsb.fi. ATC and PPI mode are not affected.
 
 ## Colour by altitude
 
@@ -340,6 +371,26 @@ Each [release](https://github.com/delphicchen/esp32_flight_radar/releases) has t
 | `…factory.bin` | First installation, or recovery, over USB (the [web installer](https://delphicchen.github.io/esp32_flight_radar/install.html) uses this one). The OTA page rejects it |
 
 Pick the file for your own board: another board's image starts, but leaves the screen black.
+
+## More than one board at home
+
+Every board is called `flight-radar` out of the box, so the router shows the same name for all of them and
+`flight-radar.local` opens just one of them. To tell them apart, open each board by its IP address, turn on
+**Unique Device Name** on its web page (or in Home Assistant) and press **Restart**. The board then adds the last
+6 characters of its MAC address:
+
+| | Off (default) | On |
+|---|---|---|
+| Router, `.local` address | `flight-radar.local` | `flight-radar-a1b2c3.local` |
+| Web page title, new devices in Home Assistant | Flight Radar | Flight Radar a1b2c3 |
+| Wi-Fi setup hotspot | `Radar-Setup` | `Radar-Setup-a1b2c3` |
+
+- The old address `flight-radar.local` stops working for that board. Update bookmarks and automations that use it.
+- Home Assistant recognises a board by its MAC address, so an existing device and its entities stay. To change only
+  the name you see in Home Assistant, rename the device there; this switch is not needed for that.
+- Right after a firmware update, wait a minute before you press **Restart**. A board that restarts sooner takes the
+  update for a failed one and goes back to the previous version.
+- A new board always starts as `Radar-Setup`. Set up the Wi-Fi of one board at a time.
 
 ## Web password (optional)
 
@@ -466,6 +517,7 @@ S3 板子從 v1.6.0、P4 從 v1.6.1-p4 起提供。更早的版本是舊版的�
 - 在 Home Assistant 的裝置頁開啟「**允許此裝置執行 Home Assistant 動作**」,否則 ESP32 無法命令喇叭。
 - 鬧鐘響時,螢幕會出現 **SNOOZE 9m / DISMISS** 面板,聲音會一直回來直到你按下 DISMISS:DEFAULT 每 15 秒重播、
   MUSIC 在喇叭停下時重播、VOICE 每 60 秒播報一次。
+- 貪睡不怕重開機或斷電。如果復電時已經過了時間,對時後會馬上響;過了超過 30 分鐘就取消。
 - MUSIC 沒選曲目、VOICE 沒有 TTS 引擎時改用 DEFAULT 響;列表上那組的聲音會變成琥珀色。
 
 ### MUSIC:從媒體庫挑
@@ -493,10 +545,20 @@ SOUND 欄的 **SCAN** 瀏覽這組喇叭能播的內容(Home Assistant 的 `medi
 | 板子 | 板載喇叭 |
 |---|---|
 | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B | **有** —— ES8311 codec + 功放,MX1.25 喇叭座 |
+| BIGTREETECH Panda Touch | 沒有,但可以接 USB 音效卡:見下方 **USB SPEAKER** |
 | Waveshare ESP32-S3-Touch-LCD-5 / -7 | 完全沒有音訊硬體 |
 | 通用 `esp32-s3-5inch-rgb-001` | 只有「集成音頻播放款」焊了 codec(基礎款那幾支腳留在 FPC 排針上) |
 
 喇叭座接一顆 4–8 Ω 小喇叭即可,USB 供電足夠發出提示音。
+
+### USB SPEAKER(Panda Touch)
+
+Panda Touch 沒有音訊硬體,但它的 USB-A 孔可以接 **USB 音效卡**。插上音效卡,接耳機或自備電源的喇叭,再到 **SPKR**
+選 **USB SPEAKER**。跟 LOCAL SPEAKER 一樣不需要 Home Assistant,只播內建提示音。**SOUND** 裡的 **TEST** 可以試聽一次。
+
+- 音效卡要支援 16-bit、48 kHz 以下的格式,一般簡單的 USB 音效卡都可以。隨時可以插上。
+- 找不到音效卡時,該組鬧鐘的設定頁會顯示 `NO USB SOUND CARD FOUND`。鬧鐘響時如果沒插音效卡,螢幕會出現響鈴面板,但**沒有聲音**。
+- USB-A 孔只支援音效卡。
 
 > **不支援**從 microSD 播 mp3:ESPHome 能播 HTTP URL 或燒進韌體的音檔,但沒有 SD 卡的媒體來源。若想把鬧鈴 mp3 包進 flash,跟我說。
 
@@ -637,9 +699,23 @@ S3 板子從 v1.5.0、P4 從 v1.5.0-p4 起提供。需要在網頁介面填 *HA 
   出現(已經是淡掉的亮度)。
 - 只有點選的那架顯示標籤;它也跟著淡出、跳格,右欄的資訊照樣每秒更新。點光點就是點飛機。
 - 顏色照 FL COLOR,選中的那架是白色。
-- PPI 只畫在一般畫面,所以**打開 PPI 時如果正在 ATC 模式,會自動退出 ATC**。之後再按 ATC 一樣能進去,
-  畫面跟以前相同;離開 ATC 後又回到 PPI。關掉 **RADAR SWEEP** 時,光點維持全亮、每秒移動,沒有殘影。
+- PPI、ATC、FLT LABEL 不能同時使用,按鈕會自動互相取消:**打開 PPI 會退出 ATC,並關掉 FLT LABEL**;
+  按 ATC 或打開 FLT LABEL 則會離開 PPI。標籤如果是被 PPI 關掉的,離開 PPI 後會自動恢復。關掉 **RADAR SWEEP** 時,光點維持全亮、每秒移動,沒有殘影。
 - 重畫也比較少:飛機不再每秒一起搬一次。
+
+## 依機型顯示飛機圖示
+
+一般畫面上,每架飛機都用自己機型的輪廓,大飛機的圖示也比較大:小型機、直升機、螺旋槳客機、A320 和 A380
+一眼就能分辨。大小依翼展決定,但差距有縮小;照真實比例的話,小型機會只剩一個點。
+
+![模擬畫面:打開 Aircraft Type Icons 後,每架飛機從相同的圖示換成自己機型的輪廓與大小;關掉後恢復統一圖示](type_icons.webp)
+
+- 機型由航班來源提供。**adsb.lol** 和 **adsb.fi** 幾乎每架都有。
+- **OpenSky 沒有機型**,所以用它時,板子會另外向 adsb.fi 問一次整區飛機的機型:最快 5 分鐘一次,而且畫面上有不認得的
+  飛機才問。你設定的座標和範圍會因此送到 adsb.fi。adsb.fi 也查不到的飛機維持原本的圖示。航班列表(flight strip)也會顯示這些機型。
+- 只知道大小類別時,用該類別的通用輪廓。
+- 想讓每架都用同一個圖示:在板子的網頁或 Home Assistant 關掉 **Aircraft Type Icons**;用 OpenSky 時,也就不會再向 adsb.fi 詢問。
+  ATC 和 PPI 模式不受影響。
 
 ## 依高度上色
 
@@ -737,6 +813,24 @@ automation:
 | `…factory.bin` | 第一次安裝或救援,用 USB 燒錄([網頁安裝](https://delphicchen.github.io/esp32_flight_radar/install.html)用的就是這個)。OTA 頁面不收 |
 
 請選自己那塊板子的檔案:別塊板的映像會啟動,但畫面全黑。
+
+## 家裡不只一台
+
+每台板子出廠都叫 `flight-radar`,所以路由器裡全部同名,`flight-radar.local` 也只會連到其中一台。要分辨的話,先用 IP
+開啟每台的網頁(或在 Home Assistant 裡),打開 **Unique Device Name**,再按 **Restart**。板子會在名稱後面加上自己
+MAC 位址的最後 6 碼:
+
+| | 關(預設) | 開 |
+|---|---|---|
+| 路由器、`.local` 網址 | `flight-radar.local` | `flight-radar-a1b2c3.local` |
+| 網頁標題、新加入 Home Assistant 的裝置 | Flight Radar | Flight Radar a1b2c3 |
+| 設定 Wi-Fi 用的熱點 | `Radar-Setup` | `Radar-Setup-a1b2c3` |
+
+- 那台板子原本的 `flight-radar.local` 會失效,用到它的書籤和自動化要一起改。
+- Home Assistant 用 MAC 位址認裝置,所以已經加入的裝置和實體都會保留。如果只想改 Home Assistant 裡看到的名稱,
+  直接在那裡重新命名就好,不需要這個開關。
+- 剛更新完韌體時,先等 1 分鐘再按 **Restart**。太快重開的話,板子會以為更新失敗,自動退回前一版。
+- 新板子第一次開機一律是 `Radar-Setup`,設定 Wi-Fi 時請一次開一台。
 
 ## 網頁密碼(選用)
 

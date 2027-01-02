@@ -3,6 +3,41 @@
 Notable changes per release. Anything that changes how you flash or upgrade is called
 out first, because that is the part that costs you time.
 
+## [v1.6.27] — 2027-01-01
+
+All seven S3 boards, and beta14 for the Guition ESP32-S3-4848S040 (square, 480×480). The P4 boards get the snooze
+fix and the name switch in `v1.6.27-p4`.
+
+### Added
+- **Panda Touch: alarms through a USB sound card.** Plug the card into the USB-A port and pick **USB SPEAKER** for the
+  alarm. No Home Assistant needed; it plays the built-in tone. Tested on a Panda Touch by @dumdumbee (#18).
+- **Unique Device Name** (web page and Home Assistant, off by default): adds the last 6 characters of the MAC address
+  to the board's name, for homes with more than one board. See the
+  [usage guide](docs/USAGE.md#more-than-one-board-at-home).
+
+### Fixed
+- **A snoozed alarm survives a power cut.** The snooze was only kept in memory, so it was lost. If its time passed while
+  the power was off (up to 30 minutes), the alarm rings as soon as the clock is set. Reported by @dumdumbee (#18).
+
+## [v1.6.26] — 2027-01-01
+
+All seven S3 boards, and beta13 for the Guition ESP32-S3-4848S040 (square, 480×480). The P4 boards get the same
+changes in `v1.6.26-p4`.
+
+### Added
+- **Aircraft icons by type and size.** In the normal view every aircraft is drawn with the outline of its own type,
+  and bigger aircraft get a bigger icon. **Aircraft Type Icons** on the web page or in Home Assistant turns it off.
+- **Aircraft types with OpenSky.** OpenSky doesn't send them, so the board asks adsb.fi for the types in your area: one
+  request, at most every 5 minutes, and only when an aircraft is still unknown. The flight strips show them too.
+
+### Changed
+- Until the first aircraft arrive the status line says `WAITING FOR AIRCRAFT`. It used to say
+  `SET OPENSKY CREDENTIALS`, even when the account was already set.
+
+### Fixed
+- **PPI, ATC and FLT LABEL now switch each other off.** Turning PPI on leaves ATC mode and turns FLT LABEL off; pressing
+  ATC, or turning FLT LABEL on, leaves PPI. Before, the buttons could be lit together although only one had an effect.
+
 ## [v1.6.25] — 2026-12-30
 
 All seven S3 boards, and beta12 for the Guition ESP32-S3-4848S040 (square, 480×480). The P4 boards get the same
